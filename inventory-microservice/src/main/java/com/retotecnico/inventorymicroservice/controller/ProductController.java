@@ -62,4 +62,11 @@ public class ProductController
         return productService.reduceStock(id, request.quantity())
                 .map(ResponseEntity::ok);
     }
+
+    @PatchMapping("/{id}/restore-stock")
+    public Mono<ResponseEntity<Product>> restoreStock(@PathVariable UUID id,
+                                                       @RequestBody ReduceStockRequest request) {
+        return productService.restoreStock(id, request.quantity())
+                .map(ResponseEntity::ok);
+    }
 }

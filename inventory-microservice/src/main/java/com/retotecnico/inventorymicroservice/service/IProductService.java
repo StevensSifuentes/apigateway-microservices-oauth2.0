@@ -14,4 +14,5 @@ public interface IProductService
     Mono<Product> update(Product product, UUID id);
     Mono<Product> delete(UUID id);
     Mono<Product> reduceStock(UUID id, Integer cantidad);
+    Mono<Product> restoreStock(UUID id, Integer cantidad);
 }

@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -84,8 +85,13 @@ class OrderServiceImplReorderTest {
         lenient().doReturn(getUriSpec).when(webClient).get();
         lenient().when(webClient.patch()).thenReturn(patchUriSpec);
 
+        // TransactionalOperator "pass-through": en tests unitarios no hay BD real.
+        TransactionalOperator tx = mock(TransactionalOperator.class);
+        lenient().when(tx.transactional(any(Mono.class))).thenAnswer(inv -> inv.getArgument(0));
+
         orderService = new OrderServiceImpl(
-                orderRepository, orderItemRepository, orderStatusRepository, historyRepository, webClientBuilder
+                orderRepository, orderItemRepository, orderStatusRepository, historyRepository,
+                webClientBuilder, tx, "http://inventario-test:8080"
         );
     }
 
@@ -240,7 +246,8 @@ class OrderServiceImplReorderTest {
                         orderService.crearConPedidoExistente(request, userId, "Usuario Test")
                                 .contextWrite(ReactiveSecurityContextHolder.withAuthentication(jwtAuth()))
                 )
-                .expectError(OrderNotFoundException.class)
+                .expectErrorMatches(e -> e instanceof OrderNotFoundException
+                        && e.getMessage().contains(orderId.toString()))
                 .verify();
 
         verify(orderItemRepository, never()).findByOrderId(any());

@@ -1,0 +1,9 @@
+# Secretos locales
+.env
+
+# Build e IDE
+target/
+.idea/
+*.iml
+.vscode/
+CLAUDE.md

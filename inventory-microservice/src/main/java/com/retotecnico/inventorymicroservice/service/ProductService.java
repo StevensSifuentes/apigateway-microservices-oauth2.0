@@ -65,13 +65,32 @@ public class ProductService implements IProductService
     }
 
     public Mono<Product> reduceStock(UUID id, Integer cantidad) {
-        return productRepository.reduceStock(id, cantidad)
+        return validarCantidad(cantidad)
+                .then(productRepository.reduceStock(id, cantidad))
                 .flatMap(filasActualizadas -> {
                     if (filasActualizadas == 0) {
-                        return Mono.error(new InsufficientStockException(id, cantidad, 0));
+                        // Distingue "no existe" de "stock insuficiente" para responder 404 o 409.
+                        return productRepository.findById(id)
+                                .switchIfEmpty(Mono.error(new ProductNotFoundException(id)))
+                                .flatMap(p -> Mono.<Product>error(new InsufficientStockException(id, cantidad, p.getStock())));
                     }
                     return productRepository.findById(id);
-                })
-                .switchIfEmpty(Mono.error(new ProductNotFoundException(id)));
+                });
+    }
+
+    /** Operación de compensación: devuelve stock previamente descontado (pedido fallido o cancelado). */
+    public Mono<Product> restoreStock(UUID id, Integer cantidad) {
+        return validarCantidad(cantidad)
+                .then(productRepository.restoreStock(id, cantidad))
+                .flatMap(filasActualizadas -> filasActualizadas == 0
+                        ? Mono.<Product>error(new ProductNotFoundException(id))
+                        : productRepository.findById(id));
+    }
+
+    private Mono<Void> validarCantidad(Integer cantidad) {
+        if (cantidad == null || cantidad <= 0) {
+            return Mono.error(new IllegalArgumentException("La cantidad debe ser mayor a 0."));
+        }
+        return Mono.empty();
     }
 }
