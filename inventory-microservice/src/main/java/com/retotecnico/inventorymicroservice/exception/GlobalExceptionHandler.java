@@ -14,22 +14,40 @@ import java.time.LocalDateTime;
 @RestControllerAdvice
 public class GlobalExceptionHandler
 {
-    @ExceptionHandler(Exception.class)
-    public Mono<ResponseEntity<ErrorResponse>> handleGenericError(Exception ex, ServerWebExchange exchange) {
-        String traceId = exchange.getResponse().getHeaders().getFirst("X-Trace-Id");
-        ErrorResponse error = new ErrorResponse(LocalDateTime.now(), 500, ex.getMessage(), traceId);
-        return Mono.just(ResponseEntity.status(500).body(error));
+    @ExceptionHandler(ProductNotFoundException.class)
+    public Mono<ResponseEntity<ErrorResponse>> handleProductNotFound(ProductNotFoundException ex, ServerWebExchange exchange)
+    {
+        return build(HttpStatus.NOT_FOUND, ex, exchange);
     }
 
-    @ExceptionHandler(ProductNotFoundException.class)
-    public ResponseEntity<String> handleProductNotFound(ProductNotFoundException ex)
+    @ExceptionHandler(InsufficientStockException.class)
+    public Mono<ResponseEntity<ErrorResponse>> handleInsufficientStock(InsufficientStockException ex, ServerWebExchange exchange)
     {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+        return build(HttpStatus.CONFLICT, ex, exchange);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ResponseEntity<String> handleOptimisticLock(OptimisticLockingFailureException ex)
+    public Mono<ResponseEntity<ErrorResponse>> handleOptimisticLock(OptimisticLockingFailureException ex, ServerWebExchange exchange)
     {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+        return build(HttpStatus.CONFLICT, ex, exchange);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Mono<ResponseEntity<ErrorResponse>> handleBadRequest(IllegalArgumentException ex, ServerWebExchange exchange)
+    {
+        return build(HttpStatus.BAD_REQUEST, ex, exchange);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public Mono<ResponseEntity<ErrorResponse>> handleGenericError(Exception ex, ServerWebExchange exchange)
+    {
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, ex, exchange);
+    }
+
+    private Mono<ResponseEntity<ErrorResponse>> build(HttpStatus status, Exception ex, ServerWebExchange exchange)
+    {
+        String traceId = exchange.getResponse().getHeaders().getFirst("X-Trace-Id");
+        ErrorResponse error = new ErrorResponse(LocalDateTime.now(), status.value(), ex.getMessage(), traceId);
+        return Mono.just(ResponseEntity.status(status).body(error));
     }
 }

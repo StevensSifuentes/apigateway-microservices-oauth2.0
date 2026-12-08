@@ -27,11 +27,9 @@ Proyecto backend que implementa una arquitectura compuesta por API Gateway, 2 mi
 
 ---
 
-1. Completar sus credenciales de base de datos dentro del archivo docker-compose.yml
-   - `POSTGRES_USER:`
-   - `POSTGRES_PASSWORD:`
-   - `SPRING_R2DBC_USERNAME:`
-   - `SPRING_R2DBC_PASSWORD:`
+1. Copiar `.env.example` a `.env` y completar las credenciales de base de datos (las usan Postgres y ambos microservicios):
+   - `POSTGRES_USER=`
+   - `POSTGRES_PASSWORD=`
 
 2. Iniciar las bases de datos, Keycloak, microservicios y api-gateway con Docker Compose
 
@@ -76,17 +74,19 @@ docker compose run --rm token-helper
 
 **Microservicio de Pedidos:**
 
-- `POST /api/v1/orders`: crear un pedido.
-- `GET /api/v1/orders`: obtener todos los pedidos.
-- `GET /api/v1/{id}/history`: obtener el historial de un pedido.
-- `GET /api/v1/orders/{id}`: obtener el estado de un pedido (PENDING, CONFIRMED, CANCELLED y DELIVERED)
-- `PATCH /api/v1/orders/{id}/cancel`: cancelar pedidos.
+- `POST /api/v1/orders`: crear un pedido. Si algún item falla (stock insuficiente, producto inactivo, error al guardar), se devuelve a Inventario el stock ya descontado.
+- `POST /api/v1/orders/create-existing-order`: crear un pedido nuevo a partir de uno existente (body: `{"orderId": "..."}`).
+- `GET /api/v1/orders`: obtener los pedidos del usuario (incluye `statusName`).
+- `GET /api/v1/orders/{id}`: obtener un pedido (estados: PENDING, CONFIRMED, CANCELLED, DELIVERED, FAILED).
+- `GET /api/v1/orders/{id}/history`: obtener el historial de estados de un pedido.
+- `PATCH /api/v1/orders/{id}/cancel`: cancelar un pedido y devolver su stock a Inventario.
 
 **Microservicio de Inventario:**
 
 - `POST /api/v1/products`: crear un producto.
 - `GET /api/v1/products`: obtener todos los productos.
 - `GET /api/v1/products/{id}`: buscar producto por id.
-- `GET /api/v1/products/{id}/reduce-stock`: reduce el stock del inventario.
+- `PATCH /api/v1/products/{id}/reduce-stock`: reduce el stock (body: `{"quantity": n}`). Responde 409 si no hay stock suficiente.
+- `PATCH /api/v1/products/{id}/restore-stock`: devuelve stock (compensación de pedidos fallidos o cancelados).
 - `PUT /api/v1/products/{id}`: actualiza un producto.
 - `DELETE /api/v1/products/{id}`: elimina/borra un producto.

@@ -42,8 +42,8 @@ services:
     container_name: inventario-service
     environment:
       SPRING_R2DBC_URL: r2dbc:postgresql://postgres-inventario:5432/inventariodb
-      SPRING_R2DBC_USERNAME: ${USERNAME}
-      SPRING_R2DBC_PASSWORD: ${PASSWORD}
+      SPRING_R2DBC_USERNAME: ${POSTGRES_USER}
+      SPRING_R2DBC_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://keycloak:8080/realms/orders-inventory-realm"
       SERVER_PORT: 8080
     depends_on:
@@ -59,8 +59,9 @@ services:
     container_name: pedidos-service
     environment:
       SPRING_R2DBC_URL: r2dbc:postgresql://postgres-pedidos:5432/pedidosdb
-      SPRING_R2DBC_USERNAME: ${USERNAME}
-      SPRING_R2DBC_PASSWORD: ${PASSWORD}
+      SPRING_R2DBC_USERNAME: ${POSTGRES_USER}
+      SPRING_R2DBC_PASSWORD: ${POSTGRES_PASSWORD}
+      INVENTORY_BASE_URL: http://inventario-service:8080
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://keycloak:8080/realms/orders-inventory-realm"
       SERVER_PORT: 8080
     depends_on:

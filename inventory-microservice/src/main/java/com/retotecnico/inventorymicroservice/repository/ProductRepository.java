@@ -16,4 +16,12 @@ public interface ProductRepository extends R2dbcRepository<Product, UUID> {
             WHERE id = :id AND stock >= :cantidad
             """)
     Mono<Integer> reduceStock(UUID id, Integer cantidad);
+
+    @Modifying
+    @Query("""
+            UPDATE products
+            SET stock = stock + :cantidad
+            WHERE id = :id
+            """)
+    Mono<Integer> restoreStock(UUID id, Integer cantidad);
 }

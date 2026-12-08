@@ -9,8 +9,8 @@ public record OrderResponse(
         UUID userId,
         String userName,
         Integer statusId,
+        String statusName,
         LocalDateTime orderDate,
-        BigDecimal total,
-        String traceId
+        BigDecimal total
 ) {
 }
